@@ -15,11 +15,12 @@ from content.symbols_geometry import LESSONS as SYMBOLS
 from content.files import SOURCE_FILES, EXERCISE_FILES
 from content.matura_cards import (simplify_matura_card, merge_matura_2025_lessons,
                                   combine_matura_2025_cards)
+from content.reduced_cards import shorten_lessons
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT.parent / "prezentacja-python"
 TEACHER = ROOT / "materialy-prowadzacego"
-LESSONS = merge_matura_2025_lessons(FOUNDATIONS + NUMBERS + SYMBOLS)
+LESSONS = merge_matura_2025_lessons(shorten_lessons(FOUNDATIONS + NUMBERS + SYMBOLS))
 ORGANIZATION = "00_organizacja_i_zasady_zajec.md"
 
 
@@ -65,6 +66,17 @@ def make_notebook(lesson, teacher=False):
             })
 
     number = lesson["number"]
+    class_tasks = lesson.get("class_tasks", 8)
+    homework_tasks = len(lesson["tasks"]) - class_tasks
+    homework_text = (f"zadanie {class_tasks + 1}" if homework_tasks == 1
+                     else f"zadania {class_tasks + 1}–{len(lesson['tasks'])}")
+    work_plan = f"Zadania 1–{class_tasks} wykonujemy na lekcji, {homework_text} samodzielnie."
+    work_note = ("W pustych komórkach roboczych wpisz własny kod. Wyświetl wyniki obliczeń "
+                 "i przygotuj się do wyjaśnienia swojego rozwiązania."
+                 if lesson.get("plain_exercises") else
+                 "W komórkach roboczych wpisz własny kod. Podane testy są początkowo komentarzami: "
+                 "odkomentuj je po napisaniu rozwiązania i dodaj własne przypadki. "
+                 "Samo wykonanie pustej komórki nie oznacza rozwiązania zadania.")
     intro = f"""# Karta pracy {number:02d}. {lesson['title']}
 
 **Kurs:** Python — programowanie do matury rozszerzonej z informatyki
@@ -77,9 +89,9 @@ Znasz podstawy Pythona. Przypominamy potrzebne narzędzia i stosujemy je w coraz
 
 Otwórz ten notatnik w folderze bieżącej lekcji. W zadaniu plikowym samodzielnie napisz otwarcie pliku, odczyt, konwersję, obliczenia i zapis odpowiedzi. Nie ma wspólnej komórki wczytującej dane ani gotowych list z plików zadaniowych.
 
-Zadania 1–8 wykonujemy na lekcji, zadania 9–10 samodzielnie. Niedokończone zadania uzupełnij przed następnym spotkaniem.
+{work_plan} Niedokończone zadania uzupełnij przed następnym spotkaniem.
 
-W komórkach roboczych wpisz własny kod. Podane testy są początkowo komentarzami: odkomentuj je po napisaniu rozwiązania i dodaj własne przypadki. Samo wykonanie pustej komórki nie oznacza rozwiązania zadania.
+{work_note}
 
 Przed oddaniem zrestartuj jądro, uruchom własne komórki od początku i zapisz notatnik oraz wymagane pliki wynikowe."""
     cells.append({
@@ -119,19 +131,21 @@ Przed oddaniem zrestartuj jądro, uruchom własne komórki od początku i zapisz
         for theory in lesson["theories"]:
             if theory["before"] == index:
                 block(theory["title"], theory["text"], theory["example"])
-        if index == 9:
+        if index == class_tasks + 1:
             block("Podsumowanie",
                   "Wyjaśnij jedno własne rozwiązanie i wskaż ważny przypadek brzegowy. "
                   "W zadaniu plikowym pokaż kod od otwarcia pliku do zapisania odpowiedzi.")
-            block("3. Zadania do samodzielnego wykonania",
-                  "Wykonaj zadania 9–10 przed następnym spotkaniem. Zapisz również własne testy.",
+            block("3. Zadanie do samodzielnego wykonania" if homework_tasks == 1
+                  else "3. Zadania do samodzielnego wykonania",
+                  f"Wykonaj {homework_text} przed następnym spotkaniem. Zapisz notatnik i wymagane wyniki.",
                   kind="homework")
         title = f"Zadanie {index}: {task['title'].removeprefix('Samodzielnie: ')}"
         starter = (f"# Zadanie {index}. Napisz własne rozwiązanie.\n\n"
                    "# Testy — odkomentuj po napisaniu kodu:\n" +
                    "\n".join("# " + line for line in task["tests"].splitlines()))
-        block(title, task["prompt"] + "\n\n**Wskazówka:** " + task["hint"],
-              starter, "exercise" if index <= 8 else "homework")
+        body = task["prompt"] if lesson.get("plain_exercises") else task["prompt"] + "\n\n**Wskazówka:** " + task["hint"]
+        block(title, body, "" if lesson.get("plain_exercises") else starter,
+              "exercise" if index <= class_tasks else "homework")
 
     if teacher:
         block("Rozwiązania — tylko dla prowadzącego",
@@ -151,7 +165,7 @@ Przed oddaniem zrestartuj jądro, uruchom własne komórki od początku i zapisz
             "language_info": {"name": "python", "version": "3"},
             "course": {"number": number, "title": lesson["title"],
                        "variant": "teacher" if teacher else "student",
-                       "class_tasks": 8, "homework_tasks": 2, "inputs": names}
+                       "class_tasks": class_tasks, "homework_tasks": homework_tasks, "inputs": names}
         }
     }
     return notebook if teacher else simplify_matura_card(notebook)

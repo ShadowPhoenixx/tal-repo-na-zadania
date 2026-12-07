@@ -54,6 +54,8 @@ Materiały prowadzącego nie są dołączane do publicznych paczek. **Na GitHub 
 
 Treść źródłowa jest w `scripts/content`, teksty CKE w `tresci-maturalne`, a oryginalne dane do kopiowania w `dane`. Źródłowe arkusze i wcześniejsze kody C++ zachowano lokalnie w `materialy-zrodlowe`; kody C++ nie są publikowane.
 
+Skrócone karty 07, 09 i 11 mają odpowiednio 6, 4 i 6 zadań. Ich aktualne polecenia i wybór ćwiczeń są zapisane w `scripts/content/reduced_tasks.json`, a zależności wzorców prowadzącego w `reduced_cards.py`. Generator zachowuje te liczby oraz podział na zadania na lekcji i jedno zadanie samodzielne.
+
 Po zmianie treści uruchom z katalogu pełnego kursu:
 
 ```text
